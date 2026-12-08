@@ -29,7 +29,9 @@ async function lookUpVoice(): Promise<boolean | null> {
     // На телефоне пустой список значит «ещё не загружено», в браузере голосов просто нет
     if (voices.length === 0) return Platform.OS === 'web' ? false : null;
     const arabic = voices.filter((v) => v.language.toLowerCase().startsWith('ar'));
-    const best = arabic.find((v) => v.quality === Speech.VoiceQuality.Enhanced) ?? arabic[0];
+    // Сетевые голоса Android (…-network) молчат, если не скачаны: берём голос с самого телефона
+    const local = arabic.filter((v) => !v.identifier.includes('network'));
+    const best = local.find((v) => v.quality === Speech.VoiceQuality.Enhanced) ?? local[0] ?? arabic[0];
     voiceId = best?.identifier;
     return arabic.length > 0;
   } catch {
@@ -67,7 +69,18 @@ function playNext(current: number) {
       // Запись не проигралась: читаем голосом телефона
     }
   }
-  Speech.speak(text, { language: 'ar-SA', voice: voiceId, rate: 0.75, onDone: () => playNext(current) });
+  Speech.speak(text, {
+    language: 'ar-SA',
+    voice: voiceId,
+    rate: 0.75,
+    onDone: () => playNext(current),
+    // Выбранный голос не сработал: пробуем голос телефона по умолчанию
+    onError: () => {
+      if (current !== run || !voiceId) return;
+      voiceId = undefined;
+      Speech.speak(text, { language: 'ar-SA', rate: 0.75, onDone: () => playNext(current) });
+    },
+  });
 }
 
 export function stopSpeech() {
