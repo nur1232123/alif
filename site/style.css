@@ -109,39 +109,55 @@ section { padding: clamp(56px, 9vw, 104px) 0; }
   background-size: 72px 72px;
 }
 .stage > * { position: relative; }
-.stage-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 15px; color: rgba(255,255,255,.82); }
-.word-box { position: relative; display: grid; place-items: center; min-height: 190px; }
-.letters, .joined { grid-area: 1 / 1; font-family: var(--ar); line-height: 1.9; }
-.letters { display: flex; direction: rtl; gap: .32em; font-size: clamp(64px, 9vw, 96px); }
-.letters span { display: inline-block; }
-.joined { font-size: clamp(84px, 12vw, 128px); opacity: 0; }
-.meaning { font-size: 22px; font-weight: 500; opacity: 0; min-height: 1.5em; }
-.stage .again {
+.again {
   appearance: none; border: 1px solid rgba(255,255,255,.4); background: rgba(255,255,255,.1); color: #fff;
-  min-height: 40px; padding: 0 16px; border-radius: 12px; font: 500 15px var(--sans); cursor: pointer;
+  min-height: 48px; padding: 0 18px; border-radius: 14px; font: 500 16px var(--sans); cursor: pointer;
 }
-.stage .again:hover { background: rgba(255,255,255,.18); }
-.stage-bottom { display: flex; justify-content: space-between; align-items: end; gap: 12px; flex-wrap: wrap; }
+.again:hover { background: rgba(255,255,255,.18); }
 
-.play .letters { animation: join 1.1s cubic-bezier(.6, 0, .2, 1) .5s forwards, fade-out .35s ease 1.5s forwards; }
-.play .letters span { animation: drop .45s cubic-bezier(.2, .8, .3, 1.2) backwards; }
-.play .letters span:nth-child(2) { animation-delay: .08s; }
-.play .letters span:nth-child(3) { animation-delay: .16s; }
-.play .letters span:nth-child(4) { animation-delay: .24s; }
-.play .letters span:nth-child(5) { animation-delay: .32s; }
-.play .joined { animation: fade-in .45s ease 1.55s forwards; }
-.play .meaning { animation: fade-in .4s ease 1.9s forwards; }
-@keyframes join { to { gap: 0; } }
-@keyframes drop { from { opacity: 0; transform: translateY(-18px); } }
-@keyframes fade-out { to { opacity: 0; } }
-@keyframes fade-in { to { opacity: 1; } }
-.done .letters { opacity: 0; }
-.done .joined, .done .meaning { opacity: 1; }
+/* Мини-урок с фенёком */
+.quiz { min-height: 0; gap: 14px; grid-template-rows: none; align-content: start; }
+.q-step { font-size: 15px; color: rgba(255,255,255,.82); }
+.q-scene { display: grid; grid-template-columns: auto 1fr; align-items: end; gap: 8px; }
+.fox { width: clamp(96px, 14vw, 144px); height: auto; margin-bottom: -6px; }
+.q-letter {
+  justify-self: center; font: 400 clamp(110px, 16vw, 160px)/1.15 var(--ar); direction: rtl;
+  text-shadow: 0 4px 0 rgba(0,0,0,.12);
+}
+.q-letter.trio { font-size: clamp(64px, 9vw, 96px); white-space: nowrap; }
+.q-ask { font-size: 20px; font-weight: 600; }
+.q-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+.q-options button {
+  appearance: none; min-height: 56px; border-radius: 16px; cursor: pointer;
+  border: 2px solid rgba(255,255,255,.35); background: rgba(255,255,255,.08); color: #fff;
+  font: 600 20px var(--sans); box-shadow: 0 3px 0 rgba(0,0,0,.18);
+}
+.q-options button:hover:not(:disabled) { background: rgba(255,255,255,.18); }
+.q-options button:disabled { cursor: default; opacity: .55; }
+.q-options button.right { opacity: 1; background: var(--gold); border-color: var(--gold); color: #10302A; }
+.q-options button.wrong { opacity: 1; border-color: #FF9C8A; background: rgba(255,120,100,.22); }
+.q-hint { min-height: 1.6em; margin-top: 12px; font-size: 17px; }
+.q-hint.bad { color: #FFD9D1; }
+.q-next {
+  appearance: none; min-height: 52px; width: 100%; margin-top: 8px; border: 0; border-radius: 16px; cursor: pointer;
+  background: #fff; color: var(--accent-deep); font: 600 18px var(--sans); box-shadow: 0 3px 0 rgba(0,0,0,.2);
+}
+.q-end { display: grid; gap: 12px; }
+.q-end[hidden], .q-play[hidden], .q-next[hidden] { display: none; }
+.q-result { font-size: 22px; font-weight: 600; line-height: 1.3; }
+.q-end .actions { margin-top: 6px; }
+
+/* На телефоне кнопка «Скачать» всегда под рукой */
+.dock {
+  position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 20; display: none;
+  transform: translateY(140%); transition: transform .25s ease;
+}
+.dock .btn { width: 100%; justify-content: center; box-shadow: 0 3px 0 var(--accent-deep), 0 10px 30px rgba(16,48,42,.3); }
+@media (max-width: 860px) { .dock { display: block; } footer { padding-bottom: 84px; } }
+.dock.on { transform: none; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .play .letters, .play .letters span, .play .joined, .play .meaning { animation: none; }
-  .play .letters { opacity: 0; }
-  .play .joined, .play .meaning { opacity: 1; }
+  .dock { transition: none; }
 }
 
 /* Путь из пяти этапов */

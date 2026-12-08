@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Алиф — арабский язык с нуля</title>
+<title>Алиф — учить арабский язык с нуля на русском</title>
 <meta name="description" content="Приложение для изучения арабского на русском: алфавит, чтение, слова, тексты и разговор. Короткие уроки, проверка произношения и ИИ-учитель. Алфавит и чтение бесплатно.">
 <meta property="og:title" content="Алиф — арабский язык с нуля">
 <meta property="og:description" content="Короткие уроки на русском: от первой буквы до разговора. Алфавит и чтение бесплатно.">
@@ -17,6 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Scheherazade+New&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "MobileApplication", "name": "Алиф", "operatingSystem": "Android", "applicationCategory": "EducationalApplication", "inLanguage": "ru", "description": "Курс арабского языка на русском: от алфавита до разговора, короткие уроки, проверка произношения и ИИ-учитель.", "url": "https://alif.best/", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Нужно ли что-то знать заранее?", "acceptedAnswer": {"@type": "Answer", "text": "Нет. Курс начинается с первой буквы, все объяснения на русском."}}, {"@type": "Question", "name": "Сколько времени нужно в день?", "acceptedAnswer": {"@type": "Answer", "text": "Три коротких урока, обычно 10–15 минут вместе."}}, {"@type": "Question", "name": "Есть версия для iPhone?", "acceptedAnswer": {"@type": "Answer", "text": "Пока только Android. Версия для iPhone появится позже."}}, {"@type": "Question", "name": "Сколько стоит?", "acceptedAnswer": {"@type": "Answer", "text": "Алфавит и чтение бесплатно, без рекламы. Премиум: $4.99 в месяц или $29.99 в год, первые 7 дней бесплатно."}}]}]</script>
 </head>
 <!-- Ссылка на APK: впишите её в data-apk, и кнопки «Скачать» заработают. Пока пусто — показывается «скоро». -->
 <body data-apk="https://github.com/nur1232123/alif/releases/latest">
@@ -61,17 +62,25 @@
         </details>
       </div>
 
-      <div class="stage" id="stage" aria-live="polite">
-        <div class="stage-top">
-          <span>Буквы соединяются в слово</span>
+      <div class="stage quiz" id="quiz">
+        <p class="q-step" aria-live="polite">Попробуйте прямо здесь: буква 1 из 3</p>
+        <div class="q-scene">
+          <img class="fox" src="img/fox-think.webp" alt="" width="144" height="170">
+          <div class="q-letter" lang="ar" aria-label="Буква"></div>
         </div>
-        <div class="word-box">
-          <div class="letters" lang="ar" aria-hidden="true"></div>
-          <div class="joined" lang="ar"></div>
+        <div class="q-play">
+          <p class="q-ask">Какая это буква?</p>
+          <div class="q-options" role="group" aria-label="Варианты ответа"></div>
+          <p class="q-hint" aria-live="polite"></p>
+          <button class="q-next" type="button" hidden>Следующая буква</button>
         </div>
-        <div class="stage-bottom">
-          <p class="meaning"></p>
-          <button class="again" type="button">Другое слово</button>
+        <div class="q-end" hidden>
+          <p class="q-result" aria-live="polite"></p>
+          <p>Эти три буквы отличаются только точками. В «Алифе» так, по 2–3 буквы за урок, проходят весь алфавит за неделю.</p>
+          <div class="actions">
+            <a class="btn btn-gold" data-download href="#get"><span>Скачать и продолжить</span></a>
+            <button class="again" type="button">Ещё раз</button>
+          </div>
         </div>
       </div>
     </div>
@@ -324,6 +333,13 @@
   </div>
 </footer>
 
+<div class="dock" aria-hidden="false">
+  <a class="btn btn-main" data-download href="#get">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
+    <span>Скачать для Android</span>
+  </a>
+</div>
+
 <script>
   // Почта поддержки: впишите адрес, и в подвале появится ссылка «Написать нам»
   const SUPPORT_EMAIL = 'alif.arabic.app@gmail.com';
@@ -438,30 +454,82 @@
     document.querySelector('[data-get-text]').textContent = 'Android-версия выходит совсем скоро. Ссылка на скачивание появится здесь.';
   }
 
-  // Буквы съезжаются и соединяются в слово
-  const WORDS = [
-    { letters: ['ك', 'ت', 'ا', 'ب'], word: 'كِتَابٌ', meaning: '«книга»' },
-    { letters: ['ق', 'ل', 'م'], word: 'قَلَمٌ', meaning: '«ручка»' },
-    { letters: ['ب', 'ي', 'ت'], word: 'بَيْتٌ', meaning: '«дом»' },
-    { letters: ['م', 'د', 'ر', 'س', 'ة'], word: 'مَدْرَسَةٌ', meaning: '«школа»' },
-    { letters: ['ب', 'ا', 'ب'], word: 'بَابٌ', meaning: '«дверь»' },
+  // Мини-урок с фенёком: три буквы, которые отличаются только точками
+  const NAMES = ['Ба', 'Та', 'Са'];
+  const QUESTIONS = [
+    { ar: 'ب', right: 'Ба', hint: 'Одна точка снизу — это ба.' },
+    { ar: 'ث', right: 'Са', hint: 'Три точки сверху — это са.' },
+    { ar: 'ت', right: 'Та', hint: 'Две точки сверху — это та.' },
   ];
-  const stage = document.getElementById('stage');
-  const lettersEl = stage.querySelector('.letters');
-  const joinedEl = stage.querySelector('.joined');
-  const meaningEl = stage.querySelector('.meaning');
-  let i = 0;
-  function show() {
-    const w = WORDS[i];
-    lettersEl.replaceChildren(...w.letters.map((l) => Object.assign(document.createElement('span'), { textContent: l })));
-    joinedEl.textContent = w.word;
-    meaningEl.textContent = w.meaning;
-    stage.classList.remove('play', 'done');
-    void stage.offsetWidth; // перезапуск анимации
-    stage.classList.add('play');
+  const quiz = document.getElementById('quiz');
+  const q = (s) => quiz.querySelector(s);
+  const fox = q('.fox');
+  let n = 0, score = 0;
+  function ask() {
+    const item = QUESTIONS[n];
+    fox.src = 'img/fox-think.webp';
+    q('.q-step').textContent = `Попробуйте прямо здесь: буква ${n + 1} из ${QUESTIONS.length}`;
+    q('.q-letter').textContent = item.ar;
+    q('.q-hint').textContent = '';
+    q('.q-hint').className = 'q-hint';
+    q('.q-next').hidden = true;
+    q('.q-options').replaceChildren(...NAMES.map((name) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = name;
+      b.addEventListener('click', () => answer(b, name));
+      return b;
+    }));
   }
-  stage.querySelector('.again').addEventListener('click', () => { i = (i + 1) % WORDS.length; show(); });
-  show();
+  function answer(button, name) {
+    const item = QUESTIONS[n];
+    const ok = name === item.right;
+    if (ok) score += 1;
+    q('.q-options').querySelectorAll('button').forEach((b) => {
+      b.disabled = true;
+      if (b.textContent === item.right) b.classList.add('right');
+    });
+    if (!ok) button.classList.add('wrong');
+    fox.src = ok ? 'img/fox-happy.webp' : 'img/fox-think.webp';
+    q('.q-hint').textContent = (ok ? 'Верно! ' : `Это ${item.right}. `) + item.hint;
+    q('.q-hint').className = 'q-hint ' + (ok ? 'good' : 'bad');
+    q('.q-next').textContent = n + 1 < QUESTIONS.length ? 'Следующая буква' : 'Посмотреть результат';
+    q('.q-next').hidden = false;
+    q('.q-next').focus();
+  }
+  q('.q-next').addEventListener('click', () => {
+    n += 1;
+    if (n < QUESTIONS.length) return ask();
+    fox.src = 'img/fox-wow.webp';
+    q('.q-step').textContent = 'Первый урок пройден';
+    q('.q-letter').textContent = 'ب ت ث';
+    q('.q-letter').classList.add('trio');
+    q('.q-play').hidden = true;
+    q('.q-end').hidden = false;
+    q('.q-result').textContent = score === QUESTIONS.length
+      ? 'Три из трёх! Вы уже различаете ба, та и са.'
+      : `${score} из ${QUESTIONS.length}. Теперь вы знаете правило точек, а в приложении буквы повторяются, пока не запомнятся.`;
+    visit('quiz_done');
+  });
+  q('.again').addEventListener('click', () => {
+    n = 0; score = 0;
+    q('.q-letter').classList.remove('trio');
+    q('.q-play').hidden = false;
+    q('.q-end').hidden = true;
+    ask();
+  });
+  ask();
+
+  // На телефоне кнопка «Скачать» остаётся внизу экрана, пока не видна ни одна другая
+  const dock = document.querySelector('.dock');
+  if (dock && 'IntersectionObserver' in window) {
+    const seen = new Set();
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target)));
+      dock.classList.toggle('on', seen.size === 0);
+    });
+    document.querySelectorAll('main [data-download], .top').forEach((el) => io.observe(el));
+  }
 </script>
 </body>
 </html>
