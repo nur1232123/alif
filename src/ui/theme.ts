@@ -18,6 +18,11 @@ const light = {
   badSoft: '#F8DEDA',
   shadow: '0px 1px 2px rgba(16, 48, 42, 0.06), 0px 4px 14px rgba(16, 48, 42, 0.07)',
   lift: '0px 2px 6px rgba(11, 110, 95, 0.25)',
+  // Нижний край объёмных кнопок: тот же цвет на тон темнее
+  accentEdge: '#07473D',
+  goodEdge: '#125430',
+  badEdge: '#86251D',
+  lineEdge: '#AFC6BD',
 };
 
 const dark: typeof light = {
@@ -37,6 +42,10 @@ const dark: typeof light = {
   badSoft: '#3D1D19',
   shadow: '0px 1px 2px rgba(0, 0, 0, 0.35)',
   lift: '0px 2px 6px rgba(0, 0, 0, 0.35)',
+  accentEdge: '#2A8A75',
+  goodEdge: '#36945E',
+  badEdge: '#B9533F',
+  lineEdge: '#1A332E',
 };
 
 export type Colors = typeof light;

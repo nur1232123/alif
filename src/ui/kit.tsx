@@ -117,37 +117,37 @@ export function Button({ label, onPress, kind = 'primary', tone, disabled, testI
   const c = useColors();
   const primary = kind === 'primary';
   const fill = tone ? c[tone] : c.accent;
-  // Кнопка живая: при нажатии чуть проседает и пружинит обратно
-  const scale = useState(() => new Animated.Value(1))[0];
-  const spring = (to: number) =>
-    Animated.spring(scale, { toValue: to, useNativeDriver: Platform.OS !== 'web', speed: 40, bounciness: to === 1 ? 12 : 0 }).start();
+  const edge = !primary ? c.lineEdge : tone ? c[`${tone}Edge`] : c.accentEdge;
+  // Объёмная кнопка: толстый нижний край, при нажатии кнопка опускается на его высоту
+  const DEPTH = 5;
   return (
-    <Animated.View style={{ transform: [{ scale }] }}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ disabled: !!disabled }}
-        disabled={disabled}
-        onPress={onPress}
-        onPressIn={() => spring(0.95)}
-        onPressOut={() => spring(1)}
-        testID={testID}
-        style={({ pressed }) => ({
-          minHeight: 52,
-          paddingHorizontal: 20,
-          paddingVertical: 12,
-          borderRadius: 16,
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      testID={testID}
+      style={({ pressed }) => {
+        const down = pressed || !!disabled;
+        return {
+          minHeight: 56,
+          paddingHorizontal: 22,
+          paddingVertical: 14,
+          borderRadius: 18,
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: primary ? fill : c.surface,
-          borderWidth: primary ? 0 : 1.5,
+          borderWidth: primary ? 0 : 2,
           borderColor: c.line,
-          boxShadow: primary && !disabled && !pressed ? c.lift : undefined,
+          borderBottomWidth: down ? (primary ? 0 : 2) : DEPTH,
+          borderBottomColor: edge,
+          marginTop: down ? (primary ? DEPTH : DEPTH - 2) : 0,
           opacity: disabled ? 0.4 : 1,
-        })}
-      >
-        <Text style={{ color: primary ? c.onAccent : c.ink, fontFamily: fonts.bold, fontSize: 16, textAlign: 'center' }}>{label}</Text>
-      </Pressable>
-    </Animated.View>
+        };
+      }}
+    >
+      <Text style={{ color: primary ? c.onAccent : c.ink, fontFamily: fonts.bold, fontSize: 17, letterSpacing: 0.2, textAlign: 'center' }}>{label}</Text>
+    </Pressable>
   );
 }
 
