@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Animated, FlatList, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Animated, FlatList, Image, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ALL_WEEKS, getStage } from '@/data/course';
 import { LETTERS } from '@/data/letters';
@@ -717,60 +717,17 @@ function ProfileTab() {
   );
 }
 
-type TabKind = 'path' | 'letters' | 'practice' | 'prayer' | 'tutor' | 'profile';
+// Объёмные иконки вкладок (нарисованы в цветах приложения, исходники в assets/icons)
+const TAB_ICONS = {
+  path: require('../../assets/icons/tab-path.png'),
+  letters: require('../../assets/icons/tab-letters.png'),
+  practice: require('../../assets/icons/tab-practice.png'),
+  prayer: require('../../assets/icons/tab-prayer.png'),
+  tutor: require('../../assets/icons/tab-tutor.png'),
+  profile: require('../../assets/icons/tab-profile.png'),
+};
 
-/** Простые значки вкладок, нарисованные без картинок: так они одинаково выглядят на всех телефонах */
-function TabIcon({ kind, color, back }: { kind: TabKind; color: string; back: string }) {
-  const box = { width: 26, height: 24, alignItems: 'center' as const, justifyContent: 'center' as const };
-  if (kind === 'path') return <View style={box}><Khatam size={20} fill={color} /></View>;
-  if (kind === 'letters') {
-    return (
-      <View style={box}>
-        <Text style={{ color, fontFamily: fonts.arabicBold, fontSize: 22, lineHeight: 30, marginTop: -6 }}>ب</Text>
-      </View>
-    );
-  }
-  if (kind === 'practice') {
-    // Мишень
-    return (
-      <View style={box}>
-        <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: color, alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
-        </View>
-      </View>
-    );
-  }
-  if (kind === 'prayer') {
-    // Полумесяц: круг, частично закрытый кругом цвета фона
-    return (
-      <View style={box}>
-        <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: color, overflow: 'hidden' }}>
-          <View style={{ position: 'absolute', left: 6, top: -3, width: 20, height: 20, borderRadius: 10, backgroundColor: back }} />
-        </View>
-      </View>
-    );
-  }
-  if (kind === 'tutor') {
-    // Облачко разговора
-    return (
-      <View style={box}>
-        <View style={{ width: 22, height: 16, borderRadius: 6, backgroundColor: color, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2.5 }}>
-          {[0, 1, 2].map((i) => <View key={i} style={{ width: 3, height: 3, borderRadius: 1.5, backgroundColor: back }} />)}
-        </View>
-        <View style={{ position: 'absolute', left: 5, bottom: 1, width: 0, height: 0, borderTopWidth: 5, borderRightWidth: 5, borderTopColor: color, borderRightColor: 'transparent' }} />
-      </View>
-    );
-  }
-  // Профиль: голова и плечи
-  return (
-    <View style={[box, { justifyContent: 'flex-end', gap: 2 }]}>
-      <View style={{ width: 9, height: 9, borderRadius: 4.5, backgroundColor: color }} />
-      <View style={{ width: 18, height: 8, borderTopLeftRadius: 9, borderTopRightRadius: 9, backgroundColor: color, marginBottom: 1 }} />
-    </View>
-  );
-}
-
-function TabButton({ label, active, onPress, id, kind }: { label: string; active: boolean; onPress: () => void; id: string; kind: TabKind }) {
+function TabButton({ label, active, onPress, id, kind }: { label: string; active: boolean; onPress: () => void; id: string; kind: keyof typeof TAB_ICONS }) {
   const c = useColors();
   return (
     <Pressable
@@ -778,10 +735,11 @@ function TabButton({ label, active, onPress, id, kind }: { label: string; active
       accessibilityState={{ selected: active }}
       onPress={onPress}
       testID={id}
-      style={{ flex: 1, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 3 }}
+      style={{ flex: 1, minHeight: 64, alignItems: 'center', justifyContent: 'center', gap: 2 }}
     >
-      <TabIcon kind={kind} color={active ? c.accent : c.muted} back={c.surface} />
+      <Image source={TAB_ICONS[kind]} style={{ width: active ? 38 : 32, height: active ? 38 : 32 }} accessibilityIgnoresInvertColors />
       <T size={11} weight={active ? 'bold' : 'medium'} tone={active ? 'accent' : 'muted'}>{label}</T>
+      <View style={{ width: 18, height: 3, borderRadius: 2, backgroundColor: active ? '#F2B53B' : 'transparent' }} />
     </Pressable>
   );
 }
