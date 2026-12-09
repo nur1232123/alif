@@ -283,7 +283,7 @@ export function zip(files) {
 }
 
 /** Одна реплика: при лимите (429) ждёт и пробует снова, при отсутствии модели берёт следующую */
-async function speak(key, text, voice, style) {
+async function speak(key, text, voice) {
   let lastError = 'нет ответа';
   for (const model of MODELS) {
     for (let attempt = 0; attempt < 6; attempt++) {
@@ -291,7 +291,8 @@ async function speak(key, text, voice, style) {
         method: 'POST',
         headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: `${style}: ${text}` }] }],
+          // Только сам текст: модели TTS стали зачитывать указание о манере речи вслух. style остаётся описанием реплики в сценарии
+          contents: [{ parts: [{ text }] }],
           generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } },
         }),
         signal: AbortSignal.timeout(90_000),
@@ -334,7 +335,7 @@ export function voiceoverJob(id, key, retry = false) {
     (async () => {
       try {
         for (const [i, line] of script.lines.entries()) {
-          const audio = await speak(key, lineText(line), line.voice ?? script.voice, line.style ?? script.style);
+          const audio = await speak(key, lineText(line), line.voice ?? script.voice);
           job.files.push({ name: `${String(i + 1).padStart(2, '0')}.wav`, data: audio });
           job.done = i + 1;
         }
