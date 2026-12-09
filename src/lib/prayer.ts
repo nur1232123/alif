@@ -18,8 +18,9 @@ export const PRAYERS: { key: PrayerKey; ru: string; ar: string }[] = [
 /** Пять обязательных намазов: восход — не намаз, а конец времени фаджра */
 export const FARD: PrayerKey[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
-export type MethodId = 'MuslimWorldLeague' | 'UmmAlQura' | 'Egyptian' | 'Karachi' | 'Dubai' | 'Turkey' | 'Kuwait' | 'Qatar' | 'MoonsightingCommittee' | 'NorthAmerica';
+export type MethodId = 'Jordan' | 'MuslimWorldLeague' | 'UmmAlQura' | 'Egyptian' | 'Karachi' | 'Dubai' | 'Turkey' | 'Kuwait' | 'Qatar' | 'MoonsightingCommittee' | 'NorthAmerica';
 export const METHODS: { id: MethodId; ru: string }[] = [
+  { id: 'Jordan', ru: 'Иордания (министерство вакуфов)' },
   { id: 'MuslimWorldLeague', ru: 'Всемирная исламская лига' },
   { id: 'UmmAlQura', ru: 'Умм аль-Кура (Мекка)' },
   { id: 'Egyptian', ru: 'Египет' },
@@ -43,6 +44,8 @@ export type PrayerSettings = {
   on: Record<PrayerKey, boolean>;
   /** За сколько минут до намаза предупредить, 0 — не предупреждать */
   before: number;
+  /** Один раз перевели с Лиги на метод «Иордания» */
+  jordanChecked?: boolean;
 };
 
 const KEY = 'alif.prayer.v1';
@@ -51,7 +54,7 @@ const TRACK_KEY = 'alif.prayer.track.v1';
 /** Метод и мазхаб по умолчанию по часовому поясу телефона */
 function defaults(): PrayerSettings {
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
-  const method: MethodId = tz === 'Asia/Riyadh' ? 'UmmAlQura' : tz === 'Asia/Dubai' || tz === 'Asia/Muscat' ? 'Dubai' : tz === 'Europe/Istanbul' ? 'Turkey'
+  const method: MethodId = tz === 'Asia/Amman' ? 'Jordan' : tz === 'Asia/Riyadh' ? 'UmmAlQura' : tz === 'Asia/Dubai' || tz === 'Asia/Muscat' ? 'Dubai' : tz === 'Europe/Istanbul' ? 'Turkey'
     : tz === 'Africa/Cairo' ? 'Egyptian' : tz === 'Asia/Karachi' ? 'Karachi' : tz === 'Asia/Kuwait' ? 'Kuwait' : tz === 'Asia/Qatar' || tz === 'Asia/Bahrain' ? 'Qatar'
       : tz.startsWith('America/') ? 'NorthAmerica' : 'MuslimWorldLeague';
   // В России и Средней Азии чаще следуют ханафитскому мазхабу: аср позже
@@ -75,6 +78,11 @@ export async function loadPrayer(): Promise<PrayerSettings> {
     const raw = await AsyncStorage.getItem(KEY);
     const d = defaults();
     cache = raw ? { ...d, ...JSON.parse(raw), on: { ...d.on, ...JSON.parse(raw).on } } : d;
+    // Метода «Иордания» раньше не было: в Иордании Лигу ставили по умолчанию, переводим на местный метод один раз
+    if (cache!.method === 'MuslimWorldLeague' && d.method === 'Jordan' && !cache!.jordanChecked) {
+      cache = { ...cache!, method: 'Jordan', jordanChecked: true };
+      await savePrayer(cache);
+    }
   } catch {
     cache = defaults();
   }
@@ -89,11 +97,19 @@ export async function savePrayer(next: PrayerSettings) {
 export function timesFor(s: PrayerSettings, day: Date): Record<PrayerKey, Date> | null {
   if (!s.place) return null;
   const c = new Coordinates(s.place.lat, s.place.lng);
-  const p = CalculationMethod[s.method]();
+  const p = s.method === 'Jordan' ? jordanParams() : CalculationMethod[s.method]();
   p.madhab = s.madhab === 'hanafi' ? Madhab.Hanafi : Madhab.Shafi;
   p.highLatitudeRule = HighLatitudeRule.recommended(c);
   const t = new PrayerTimes(c, day, p);
   return { fajr: t.fajr, sunrise: t.sunrise, dhuhr: t.dhuhr, asr: t.asr, maghrib: t.maghrib, isha: t.isha };
+}
+
+/** Министерство вакуфов Иордании: фаджр и иша по 18°, магриб через 5 минут после заката */
+function jordanParams() {
+  const p = CalculationMethod.MuslimWorldLeague();
+  p.ishaAngle = 18;
+  p.methodAdjustments = { ...p.methodAdjustments, maghrib: 5 };
+  return p;
 }
 
 /** Следующий намаз (без восхода) и сколько до него осталось */
@@ -110,12 +126,16 @@ export const qiblaBearing = (p: Place) => Qibla(new Coordinates(p.lat, p.lng));
 
 export const fmtTime = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
-/** Местоположение по GPS: нужен только примерный район, город берём у телефона */
+/** Местоположение по GPS. Точные координаты, чтобы время совпадало с мечетями города, а не с центром области */
 export async function locate(): Promise<Place | 'denied' | 'error'> {
   try {
     const perm = await Location.requestForegroundPermissionsAsync();
     if (!perm.granted) return 'denied';
-    const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low });
+    // Точный GPS за 15 секунд; если спутники не поймались (например, в помещении), берём примерное местоположение
+    const pos = await Promise.race([
+      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }),
+      new Promise<never>((_, fail) => setTimeout(() => fail(new Error('timeout')), 15000)),
+    ]).catch(() => Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low }));
     let name = 'Моё местоположение';
     try {
       const [g] = await Location.reverseGeocodeAsync({ latitude: pos.coords.latitude, longitude: pos.coords.longitude });
