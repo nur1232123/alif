@@ -18,9 +18,19 @@ export const PRAYERS: { key: PrayerKey; ru: string; ar: string }[] = [
 /** Пять обязательных намазов: восход — не намаз, а конец времени фаджра */
 export const FARD: PrayerKey[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
-export type MethodId = 'Jordan' | 'MuslimWorldLeague' | 'UmmAlQura' | 'Egyptian' | 'Karachi' | 'Dubai' | 'Turkey' | 'Kuwait' | 'Qatar' | 'MoonsightingCommittee' | 'NorthAmerica';
+export type MethodId = 'auto' | 'Jordan' | 'Russia' | 'France' | 'Malaysia' | 'Indonesia' | 'Tunisia' | 'Algeria' | 'Morocco' | 'Singapore' | 'Tehran' | 'MuslimWorldLeague' | 'UmmAlQura' | 'Egyptian' | 'Karachi' | 'Dubai' | 'Turkey' | 'Kuwait' | 'Qatar' | 'MoonsightingCommittee' | 'NorthAmerica';
 export const METHODS: { id: MethodId; ru: string }[] = [
+  { id: 'auto', ru: 'Автоматически по стране' },
   { id: 'Jordan', ru: 'Иордания (министерство вакуфов)' },
+  { id: 'Russia', ru: 'Россия (ДУМ России)' },
+  { id: 'France', ru: 'Франция (UOIF)' },
+  { id: 'Malaysia', ru: 'Малайзия (JAKIM)' },
+  { id: 'Indonesia', ru: 'Индонезия (KEMENAG)' },
+  { id: 'Singapore', ru: 'Сингапур (MUIS)' },
+  { id: 'Tunisia', ru: 'Тунис' },
+  { id: 'Algeria', ru: 'Алжир' },
+  { id: 'Morocco', ru: 'Марокко' },
+  { id: 'Tehran', ru: 'Иран (Тегеранский университет)' },
   { id: 'MuslimWorldLeague', ru: 'Всемирная исламская лига' },
   { id: 'UmmAlQura', ru: 'Умм аль-Кура (Мекка)' },
   { id: 'Egyptian', ru: 'Египет' },
@@ -34,7 +44,8 @@ export const METHODS: { id: MethodId; ru: string }[] = [
 ];
 
 export type Sound = 'full' | 'short' | 'plain';
-export type Place = { lat: number; lng: number; name: string };
+/** cc — код страны ISO (JO, RU…): по нему выбирается метод расчёта */
+export type Place = { lat: number; lng: number; name: string; cc?: string };
 export type PrayerSettings = {
   place: Place | null;
   method: MethodId;
@@ -44,8 +55,8 @@ export type PrayerSettings = {
   on: Record<PrayerKey, boolean>;
   /** За сколько минут до намаза предупредить, 0 — не предупреждать */
   before: number;
-  /** Один раз перевели с Лиги на метод «Иордания» */
-  jordanChecked?: boolean;
+  /** Один раз перевели всех на автоматический выбор метода */
+  autoSet?: boolean;
 };
 
 const KEY = 'alif.prayer.v1';
@@ -54,20 +65,44 @@ const TRACK_KEY = 'alif.prayer.track.v1';
 /** Метод и мазхаб по умолчанию по часовому поясу телефона */
 function defaults(): PrayerSettings {
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
-  const method: MethodId = tz === 'Asia/Amman' ? 'Jordan' : tz === 'Asia/Riyadh' ? 'UmmAlQura' : tz === 'Asia/Dubai' || tz === 'Asia/Muscat' ? 'Dubai' : tz === 'Europe/Istanbul' ? 'Turkey'
-    : tz === 'Africa/Cairo' ? 'Egyptian' : tz === 'Asia/Karachi' ? 'Karachi' : tz === 'Asia/Kuwait' ? 'Kuwait' : tz === 'Asia/Qatar' || tz === 'Asia/Bahrain' ? 'Qatar'
-      : tz.startsWith('America/') ? 'NorthAmerica' : 'MuslimWorldLeague';
   // В России и Средней Азии чаще следуют ханафитскому мазхабу: аср позже
   const hanafi = /^(Europe\/(Moscow|Samara|Volgograd|Kirov|Ulyanovsk|Saratov|Astrakhan|Simferopol)|Asia\/(Tashkent|Samarkand|Bishkek|Almaty|Qostanay|Aqtobe|Dushanbe|Ashgabat|Yekaterinburg|Omsk|Novosibirsk|Kabul|Karachi))/.test(tz);
   return {
     place: null,
-    method,
+    method: 'auto',
     madhab: hanafi ? 'hanafi' : 'shafi',
     notify: false,
     sound: 'full',
     on: { fajr: true, sunrise: false, dhuhr: true, asr: true, maghrib: true, isha: true },
     before: 0,
+    autoSet: true,
   };
+}
+
+/** Официальный метод страны (коды ISO). Остальные страны — Всемирная исламская лига */
+type Method = Exclude<MethodId, 'auto'>;
+const BY_COUNTRY: Record<string, Method> = {
+  SA: 'UmmAlQura', AE: 'Dubai', OM: 'Dubai', TR: 'Turkey', EG: 'Egyptian', PK: 'Karachi', AF: 'Karachi', IN: 'Karachi', BD: 'Karachi',
+  KW: 'Kuwait', QA: 'Qatar', BH: 'Qatar', US: 'NorthAmerica', CA: 'NorthAmerica', SG: 'Singapore', IR: 'Tehran', JO: 'Jordan',
+  RU: 'Russia', FR: 'France', MY: 'Malaysia', ID: 'Indonesia', TN: 'Tunisia', DZ: 'Algeria', MA: 'Morocco',
+};
+
+const RUSSIA_ZONES = /^(Europe\/(Moscow|Samara|Volgograd|Kirov|Ulyanovsk|Saratov|Astrakhan|Kaliningrad)|Asia\/(Yekaterinburg|Omsk|Novosibirsk|Barnaul|Tomsk|Novokuznetsk|Krasnoyarsk|Irkutsk|Chita|Yakutsk|Khandyga|Vladivostok|Ust-Nera|Sakhalin|Magadan|Srednekolymsk|Kamchatka|Anadyr))$/;
+
+/** Метод по часовому поясу телефона: когда страна места неизвестна */
+function methodByZone(): Method {
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
+  return tz === 'Asia/Amman' ? 'Jordan' : tz === 'Asia/Riyadh' ? 'UmmAlQura' : tz === 'Asia/Dubai' || tz === 'Asia/Muscat' ? 'Dubai' : tz === 'Europe/Istanbul' ? 'Turkey'
+    : tz === 'Africa/Cairo' ? 'Egyptian' : tz === 'Asia/Karachi' ? 'Karachi' : tz === 'Asia/Kuwait' ? 'Kuwait' : tz === 'Asia/Qatar' || tz === 'Asia/Bahrain' ? 'Qatar'
+      : tz.startsWith('America/') ? 'NorthAmerica' : RUSSIA_ZONES.test(tz) ? 'Russia' : 'MuslimWorldLeague';
+}
+
+/** Метод, по которому реально считается время: выбранный вручную или по стране места */
+export function resolveMethod(s: PrayerSettings): Method {
+  if (s.method !== 'auto') return s.method;
+  const cc = s.place?.cc?.toUpperCase();
+  if (!cc) return methodByZone();
+  return BY_COUNTRY[cc] ?? 'MuslimWorldLeague';
 }
 
 let cache: PrayerSettings | null = null;
@@ -78,9 +113,9 @@ export async function loadPrayer(): Promise<PrayerSettings> {
     const raw = await AsyncStorage.getItem(KEY);
     const d = defaults();
     cache = raw ? { ...d, ...JSON.parse(raw), on: { ...d.on, ...JSON.parse(raw).on } } : d;
-    // Метода «Иордания» раньше не было: в Иордании Лигу ставили по умолчанию, переводим на местный метод один раз
-    if (cache!.method === 'MuslimWorldLeague' && d.method === 'Jordan' && !cache!.jordanChecked) {
-      cache = { ...cache!, method: 'Jordan', jordanChecked: true };
+    // Раньше метод ставился по часовому поясу и сохранялся: переводим всех на автоматический выбор по стране один раз
+    if (!cache!.autoSet) {
+      cache = { ...cache!, method: 'auto', autoSet: true };
       await savePrayer(cache);
     }
   } catch {
@@ -97,18 +132,32 @@ export async function savePrayer(next: PrayerSettings) {
 export function timesFor(s: PrayerSettings, day: Date): Record<PrayerKey, Date> | null {
   if (!s.place) return null;
   const c = new Coordinates(s.place.lat, s.place.lng);
-  const p = s.method === 'Jordan' ? jordanParams() : CalculationMethod[s.method]();
+  const m = resolveMethod(s);
+  const p = m in ANGLES ? anglesParams(m as keyof typeof ANGLES) : CalculationMethod[m as Exclude<Method, keyof typeof ANGLES>]();
   p.madhab = s.madhab === 'hanafi' ? Madhab.Hanafi : Madhab.Shafi;
   p.highLatitudeRule = HighLatitudeRule.recommended(c);
   const t = new PrayerTimes(c, day, p);
   return { fajr: t.fajr, sunrise: t.sunrise, dhuhr: t.dhuhr, asr: t.asr, maghrib: t.maghrib, isha: t.isha };
 }
 
-/** Министерство вакуфов Иордании: фаджр и иша по 18°, магриб через 5 минут после заката */
-function jordanParams() {
+/** Методы, которых нет в библиотеке adhan: углы фаджра и иши, у Иордании магриб через 5 минут после заката (параметры AlAdhan) */
+const ANGLES = {
+  Jordan: { fajr: 18, isha: 18, maghrib: 5 },
+  Russia: { fajr: 16, isha: 15, maghrib: 0 },
+  France: { fajr: 12, isha: 12, maghrib: 0 },
+  Malaysia: { fajr: 20, isha: 18, maghrib: 0 },
+  Indonesia: { fajr: 20, isha: 18, maghrib: 0 },
+  Tunisia: { fajr: 18, isha: 18, maghrib: 0 },
+  Algeria: { fajr: 18, isha: 17, maghrib: 0 },
+  Morocco: { fajr: 19, isha: 17, maghrib: 0 },
+} as const;
+
+function anglesParams(m: keyof typeof ANGLES) {
+  const a = ANGLES[m];
   const p = CalculationMethod.MuslimWorldLeague();
-  p.ishaAngle = 18;
-  p.methodAdjustments = { ...p.methodAdjustments, maghrib: 5 };
+  p.fajrAngle = a.fajr;
+  p.ishaAngle = a.isha;
+  p.methodAdjustments = { ...p.methodAdjustments, maghrib: a.maghrib };
   return p;
 }
 
@@ -137,11 +186,13 @@ export async function locate(): Promise<Place | 'denied' | 'error'> {
       new Promise<never>((_, fail) => setTimeout(() => fail(new Error('timeout')), 15000)),
     ]).catch(() => Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low }));
     let name = 'Моё местоположение';
+    let cc: string | undefined;
     try {
       const [g] = await Location.reverseGeocodeAsync({ latitude: pos.coords.latitude, longitude: pos.coords.longitude });
       name = g?.city || g?.subregion || g?.region || name;
-    } catch { /* без названия города тоже работает */ }
-    return { lat: pos.coords.latitude, lng: pos.coords.longitude, name };
+      cc = g?.isoCountryCode ?? undefined;
+    } catch { /* без названия города тоже работает: метод возьмётся по часовому поясу */ }
+    return { lat: pos.coords.latitude, lng: pos.coords.longitude, name, cc };
   } catch {
     return 'error';
   }
