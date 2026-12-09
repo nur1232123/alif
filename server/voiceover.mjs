@@ -5,6 +5,68 @@ import { crc32 } from 'node:zlib';
 
 /** Сценарии: каждая реплика — отдельный файл, чтобы точно поставить её в видео */
 export const VOICEOVERS = {
+  // Рубрика «Понимай, что говоришь»: тёплый рассказчик и чёткий арабский
+  namaz: (() => {
+    const ru = 'Say in Russian, in a warm, calm, sincere voice of a short-video narrator, not too fast, with small natural pauses';
+    const ar = 'Say in Arabic, slowly, clearly and reverently, with correct classical pronunciation, as a calm teacher';
+    return {
+      voice: 'Puck',
+      style: ru,
+      lines: [
+        'Ты читаешь намаз каждый день. А ты понимаешь, что говоришь?',
+        { text: 'اللهُ أَكْبَرُ', voice: 'Achird', style: ar },
+        'Аллаху акбар. «Аллах» — Аллах. «Акбар» — величайший. Аллах Велик.',
+        { text: 'سُبْحَانَ رَبِّيَ الْعَظِيمِ', voice: 'Achird', style: ar },
+        'Это говорят в поясном поклоне. «Субхана» — пречист. «Рабби» — мой Господь. «Аль-Азым» — Великий.',
+        { text: 'سُبْحَانَ رَبِّيَ الْأَعْلَى', voice: 'Achird', style: ar },
+        'А в земном поклоне: пречист мой Господь Всевышний. «Аль-Аля» — Всевышний.',
+        'Когда понимаешь слова, намаз становится другим. Учи арабский с «Алифом» — ссылка в профиле.',
+      ],
+    };
+  })(),
+  dua: (() => {
+    const ru = 'Say in Russian, in a warm, calm, sincere voice of a short-video narrator, not too fast, with small natural pauses';
+    const ar = 'Say in Arabic, slowly, clearly and reverently, with correct classical pronunciation, as a calm teacher';
+    return {
+      voice: 'Puck',
+      style: ru,
+      lines: [
+        'Перед едой ты говоришь «Бисмиллях». А знаешь, что это значит дословно?',
+        { text: 'بِسْمِ اللهِ', voice: 'Achird', style: ar },
+        '«Би» — с. «Исми» — именем. «Ллях» — Аллаха. С именем Аллаха.',
+        'А если забыл сказать в начале, Пророк, мир ему и благословение, научил говорить так:',
+        { text: 'بِسْمِ اللهِ أَوَّلَهُ وَآخِرَهُ', voice: 'Achird', style: ar },
+        '«Аввалаху» — в начале его. «Ва ахыраху» — и в конце его. С именем Аллаха — в начале и в конце.',
+        'Сохрани, чтобы не забыть. А арабский по словам — в приложении «Алиф».',
+      ],
+    };
+  })(),
+  // «Одно слово — десять слов»: корень к-т-б
+  koren: (() => {
+    const ru = 'Say in Russian, in an energetic, friendly voice of a short-video narrator, amazed by a cool fact. Pronounce single letters as their sounds, not as letter names';
+    const ar = 'Say in Arabic, clearly, with correct classical pronunciation, as a friendly teacher';
+    return {
+      voice: 'Puck',
+      style: ru,
+      lines: [
+        'Ты знаешь слово «мактуб»? «Так написано». И вот почему арабский — это конструктор.',
+        'Берём три буквы: к, т, б. Это корень «писать».',
+        { text: 'كَتَبَ', voice: 'Achird', style: ar },
+        'Катаба — он написал.',
+        { text: 'كِتَاب', voice: 'Achird', style: ar },
+        'Китаб — книга.',
+        { text: 'كَاتِب', voice: 'Achird', style: ar },
+        'Катиб — писатель.',
+        { text: 'مَكْتَب', voice: 'Achird', style: ar },
+        'Мактаб — кабинет.',
+        { text: 'مَكْتَبَة', voice: 'Achird', style: ar },
+        'Мактаба — библиотека.',
+        { text: 'مَكْتُوب', voice: 'Achird', style: ar },
+        'И мактуб — написанное. Судьба.',
+        'Знаешь один корень — понимаешь десяток слов. Учи арабский с «Алифом» — ссылка в профиле.',
+      ],
+    };
+  })(),
   tochki: {
     voice: 'Puck',
     style: 'Say in Russian, in an energetic, friendly, slightly humorous voice of a short-video narrator',
